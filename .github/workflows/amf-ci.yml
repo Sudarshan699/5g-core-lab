@@ -1,0 +1,39 @@
+name: AMF CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/*
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-push-amf:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Login to ACR using admin credentials
+      - name: Login to Azure Container Registry
+        run: |
+          echo "${{ secrets.ACR_PASSWORD }}" | docker login ${{ secrets.ACR_LOGIN_SERVER }} \
+            -u ${{ secrets.ACR_USERNAME }} --password-stdin
+
+      # 3. Build and push AMF Docker image
+      - name: Build and push AMF image
+        run: |
+          IMAGE_NAME=${{ secrets.ACR_LOGIN_SERVER }}/amf
+          TAG=${{ github.run_number }}
+
+          echo "Building image $IMAGE_NAME:$TAG"
+          docker build -t $IMAGE_NAME:$TAG -t $IMAGE_NAME:latest services/amf
+
+          echo "Pushing image..."
+          docker push $IMAGE_NAME:$TAG
+          docker push $IMAGE_NAME:latest
+
